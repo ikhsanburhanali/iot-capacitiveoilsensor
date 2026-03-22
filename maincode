@@ -1,0 +1,68 @@
+#define BLYNK_PRINT Serial  
+#define BLYNK_DEBUG         
+
+#define BLYNK_TEMPLATE_ID ""
+#define BLYNK_TEMPLATE_NAME ""
+#define BLYNK_AUTH_TOKEN ""
+
+#include <WiFi.h>
+#include <BlynkSimpleEsp32.h>
+
+char auth[] = BLYNK_AUTH_TOKEN;
+char ssid[] = "";      
+char pass[] = "";  
+
+const int sensorPin = 34; 
+const int redLed = 27;    
+const int greenLed = 33;  
+
+int dryThreshold = 2500; 
+
+BlynkTimer timer; // We use this instead of delay()
+
+// --- THIS FUNCTION RUNS EVERY 2 SECONDS ---
+void checkPlantStatus() {
+  int soilValue = analogRead(sensorPin);
+  Serial.print("Soil Moisture Level: ");
+  Serial.println(soilValue);
+
+  // Send to Blynk (Uncomment to use Gauge on V0)
+  Blynk.virtualWrite(V0, soilValue);
+
+  if (soilValue > dryThreshold) {
+    digitalWrite(redLed, HIGH);  
+    digitalWrite(greenLed, LOW); 
+    // Blynk.logEvent("thirsty_alert"); // Only use if you set it up in Blynk Console
+  } else {
+    digitalWrite(redLed, LOW);   
+    digitalWrite(greenLed, HIGH);
+  }
+}
+
+// --- THIS FUNCTION CHECKS CONNECTION STATUS ---
+void checkConnection() {
+  if (WiFi.status() != WL_CONNECTED) {
+    Serial.println("WiFi Connection Lost!");
+  }
+  if (!Blynk.connected()) {
+    Serial.println("Blynk Connection Lost!");
+  }
+}
+
+void setup() {
+  Serial.begin(115200);
+  
+  pinMode(redLed, OUTPUT);  
+  pinMode(greenLed, OUTPUT);
+  
+  Blynk.begin(auth, ssid, pass);
+
+  // Set timers: Read sensor every 2s, check connection every 10s
+  timer.setInterval(2000L, checkPlantStatus);
+  timer.setInterval(10000L, checkConnection);
+}
+
+void loop() {
+  Blynk.run();
+  timer.run(); // This handles all the timing automatically
+}
